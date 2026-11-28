@@ -1,5 +1,6 @@
 import { AuthService } from "@modules/auth/application/services/auth.service";
-import { UsuarioAuthEntity } from "@modules/auth/domain/models/usuario-auth.entity";
+import { UsuarioAuthBuilder } from "@modules/auth/domain/builder/usuario-auth.builder";
+import { UsuarioAuthEntity, UsuarioAuthEntityProps } from "@modules/auth/domain/models/usuario-auth.entity";
 import type { AuthUsuarioRepository } from "@modules/auth/domain/repositories/auth-usuario.repository";
 import type { PermissaoService } from "@modules/permissoes/application/services/permissao.service";
 import { Perfil } from "@modules/permissoes/domain/permissoes.catalogo";
@@ -38,9 +39,9 @@ const makePermissaoService = (): PermissaoServiceMock => ({
   permissoesDoUsuario: jest.fn().mockResolvedValue([]),
 });
 
-const makeUsuario = (overrides?: Partial<UsuarioAuthEntity>) =>
+const makeUsuario = (overrides?: UsuarioAuthEntityProps) =>
   Object.assign(
-    new UsuarioAuthEntity({
+    UsuarioAuthBuilder.restore({
       id: 1n,
       name: "Ana Admin",
       email: "admin@urbizzi.com",
@@ -49,8 +50,19 @@ const makeUsuario = (overrides?: Partial<UsuarioAuthEntity>) =>
       permissoes: [],
       status: "ATIVO",
       perfil: Perfil.ADMINISTRADOR,
+      trocarSenha: false,
     }),
-    overrides,
+    UsuarioAuthBuilder.restore(overrides??{
+      id: 1n,
+      name: "Ana Admin",
+      email: "admin@urbizzi.com",
+      senhaHash: "senha-hash",
+      anexoId: null,
+      permissoes: [],
+      status: "ATIVO",
+      perfil: Perfil.ADMINISTRADOR,
+      trocarSenha: false,
+    }),
   );
 
 const makeService = () => {
@@ -106,8 +118,13 @@ describe("AuthService", () => {
       makeService();
     const usuario = makeUsuario({
       id: 10n,
-      perfil: Perfil.CORRETOR,
+      name: "Ana Admin",
+      email: "admin@urbizzi.com",
+      senhaHash: "senha-hash",
+      anexoId: null,
       permissoes: [" EXTRA ", ""],
+      status: "ATIVO",
+      perfil: Perfil.CORRETOR,
     });
 
     repository.findByEmail.mockResolvedValue(usuario);
@@ -153,7 +170,16 @@ describe("AuthService", () => {
 
   it("deve usar expiração padrão quando JWT_EXPIRES_IN não estiver definida", async () => {
     const { service, repository, jwtService, configService } = makeService();
-    repository.findByEmail.mockResolvedValue(makeUsuario({ permissoes: null }));
+    repository.findByEmail.mockResolvedValue(makeUsuario({
+      id: 1n,
+      name: "Ana Admin",
+      email: "admin@urbizzi.com",
+      senhaHash: "senha-hash",
+      anexoId: null,
+      permissoes: null,
+      status: "ATIVO",
+      perfil: Perfil.ADMINISTRADOR,
+    }));
     compareMock.mockResolvedValue(true as never);
     jwtService.signAsync.mockResolvedValue("token-456");
     configService.get.mockReturnValue(undefined);
@@ -169,8 +195,16 @@ describe("AuthService", () => {
   it("deve rejeitar login de usuário inativo", async () => {
     const { service, repository } = makeService();
     repository.findByEmail.mockResolvedValue(
-      makeUsuario({ status: "INATIVO" }),
-    );
+      makeUsuario({
+      id: 1n,
+      name: "Ana Admin",
+      email: "admin@urbizzi.com",
+      senhaHash: "senha-hash",
+      anexoId: null,
+      permissoes: [],
+      status: "INATIVO",
+      perfil: Perfil.ADMINISTRADOR,
+    }));
 
     await expect(
       service.login({ email: "admin@urbizzi.com", senha: "qualquer" }),
