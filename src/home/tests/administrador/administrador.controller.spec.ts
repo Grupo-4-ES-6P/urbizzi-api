@@ -1,8 +1,8 @@
 import { AdministradorService } from "@modules/administrador/application/services/administrador.service";
-import { AdministradorEntity } from "@modules/administrador/domain/models/administrador.entity";
 import { AdministradorController } from "@modules/administrador/infra/controllers/administrador.controller";
 import { NotFoundException } from "@nestjs/common";
 import type { Mock } from "jest-mock";
+import { umAdministrador } from "../builders/administrador.builder";
 
 type AdministradorServiceMock = {
   save: Mock;
@@ -15,17 +15,6 @@ type AdministradorServiceMock = {
   buildPaginacaoLinks: Mock;
   buildAdministradorLinks: Mock;
 };
-
-const makeAdministrador = (overrides?: Partial<AdministradorEntity>) =>
-  new AdministradorEntity({
-    id: 1n,
-    nome: "Administrador Teste",
-    email: "admin@quadras.com",
-    cnpj: "12345678000199",
-    idEndereco: 10n,
-    idUsuario: null,
-    ...overrides,
-  });
 
 const makeService = (): AdministradorServiceMock => ({
   save: jest.fn(),
@@ -53,10 +42,10 @@ describe("AdministradorController", () => {
     const controller = new AdministradorController(
       service as unknown as AdministradorService,
     );
-    const administrador = makeAdministrador({
-      id: 3n,
-      idEndereco: 20n,
-    });
+    const administrador = umAdministrador()
+      .comId(3n)
+      .comEndereco(20n)
+      .build();
 
     service.findById.mockResolvedValue(administrador);
     service.buildAdministradorLinks.mockReturnValue({
@@ -103,7 +92,7 @@ describe("AdministradorController", () => {
     const controller = new AdministradorController(
       service as unknown as AdministradorService,
     );
-    const administrador = makeAdministrador({ id: 4n, idEndereco: 55n });
+    const administrador = umAdministrador().comId(4n).comEndereco(55n).build();
 
     service.findByEmail.mockResolvedValue(administrador);
     service.buildAdministradorLinks.mockReturnValue({
@@ -144,8 +133,8 @@ describe("AdministradorController", () => {
 
     service.findManyPaginated.mockResolvedValue({
       data: [
-        makeAdministrador({ id: 1n }),
-        makeAdministrador({ id: 2n, email: "outro@quadras.com" }),
+        umAdministrador().comId(1n).build(),
+        umAdministrador().comId(2n).comEmail("outro@quadras.com").build(),
       ],
       paginacao: {
         page: 1,
@@ -248,7 +237,7 @@ describe("AdministradorController", () => {
     const controller = new AdministradorController(
       service as unknown as AdministradorService,
     );
-    const administrador = makeAdministrador({ id: 8n, idEndereco: 11n });
+    const administrador = umAdministrador().comId(8n).comEndereco(11n).build();
 
     service.save.mockResolvedValue(administrador);
     service.buildAdministradorLinks.mockReturnValue({
@@ -289,7 +278,7 @@ describe("AdministradorController", () => {
       service as unknown as AdministradorService,
     );
 
-    service.updateById.mockResolvedValue(makeAdministrador({ id: 5n }));
+    service.updateById.mockResolvedValue(umAdministrador().comId(5n).build());
     service.buildAdministradorLinks.mockReturnValue({
       self: "/administradores/5",
       collection: "/administradores",

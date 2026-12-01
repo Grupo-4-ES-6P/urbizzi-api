@@ -1,8 +1,4 @@
 import { AdministradorService } from "@modules/administrador/application/services/administrador.service";
-import {
-  AdministradorEntity,
-  type AdministradorEntityProps,
-} from "@modules/administrador/domain/models/administrador.entity";
 import type { AdministradorRepository } from "@modules/administrador/domain/repositories/administrador.repository";
 import {
   BadRequestException,
@@ -11,19 +7,7 @@ import {
 } from "@nestjs/common";
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import type { Mocked } from "jest-mock";
-
-const makeAdministrador = (
-  overrides: Partial<AdministradorEntityProps> = {},
-): AdministradorEntity =>
-  new AdministradorEntity({
-    id: 1n,
-    nome: "Administrador Teste",
-    email: "admin@quadras.com",
-    cnpj: "12345678000199",
-    idEndereco: 10n,
-    idUsuario: null,
-    ...overrides,
-  });
+import { umAdministrador } from "../builders/administrador.builder";
 
 const makeRepository = (): Mocked<AdministradorRepository> => ({
   save: jest.fn(),
@@ -42,12 +26,11 @@ describe("AdministradorService", () => {
   it("deve salvar administrador normalizando email e cnpj", async () => {
     const repository = makeRepository();
     const service = new AdministradorService(repository);
-    const administrador = makeAdministrador({
-      nome: "Joao Silva",
-      email: "joao@quadras.com",
-      cnpj: "12345678000199",
-      idEndereco: 42n,
-    });
+    const administrador = umAdministrador()
+      .comNome("Joao Silva")
+      .comEmail("joao@quadras.com")
+      .comEndereco(42n)
+      .build();
 
     repository.findByEmail.mockResolvedValue(null);
     repository.findMany.mockResolvedValue([]);
@@ -77,7 +60,7 @@ describe("AdministradorService", () => {
     const repository = makeRepository();
     const service = new AdministradorService(repository);
 
-    repository.findByEmail.mockResolvedValue(makeAdministrador());
+    repository.findByEmail.mockResolvedValue(umAdministrador().build());
 
     await expect(
       service.save({
@@ -94,7 +77,7 @@ describe("AdministradorService", () => {
     const service = new AdministradorService(repository);
 
     repository.findByEmail.mockResolvedValue(null);
-    repository.findMany.mockResolvedValue([makeAdministrador()]);
+    repository.findMany.mockResolvedValue([umAdministrador().build()]);
 
     await expect(
       service.save({
@@ -118,17 +101,16 @@ describe("AdministradorService", () => {
   it("deve atualizar administrador com dados normalizados", async () => {
     const repository = makeRepository();
     const service = new AdministradorService(repository);
-    const existente = makeAdministrador({
-      id: 7n,
-      email: "antigo@quadras.com",
-    });
-    const atualizado = makeAdministrador({
-      id: 7n,
-      nome: "Novo Nome",
-      email: "novo@quadras.com",
-      cnpj: "12345678000199",
-      idEndereco: 22n,
-    });
+    const existente = umAdministrador()
+      .comId(7n)
+      .comEmail("antigo@quadras.com")
+      .build();
+    const atualizado = umAdministrador()
+      .comId(7n)
+      .comNome("Novo Nome")
+      .comEmail("novo@quadras.com")
+      .comEndereco(22n)
+      .build();
 
     repository.findById.mockResolvedValue(existente);
     repository.findByEmail.mockResolvedValue(null);
@@ -166,8 +148,10 @@ describe("AdministradorService", () => {
     const repository = makeRepository();
     const service = new AdministradorService(repository);
 
-    repository.findById.mockResolvedValue(makeAdministrador({ id: 1n }));
-    repository.findByEmail.mockResolvedValue(makeAdministrador({ id: 2n }));
+    repository.findById.mockResolvedValue(umAdministrador().comId(1n).build());
+    repository.findByEmail.mockResolvedValue(
+      umAdministrador().comId(2n).build(),
+    );
 
     await expect(
       service.updateById("1", {

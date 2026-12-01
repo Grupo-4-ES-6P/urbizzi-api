@@ -3,7 +3,8 @@ import {
   UpdateUsuarioDto,
   type UsuarioResponseDto,
 } from "@modules/usuarios/application/dto/usuario.dto";
-import { Usuario } from "@modules/usuarios/domain/models/usuario.entity";
+import { UsuarioBuilder } from "@modules/usuarios/domain/models/usuario.builder";
+import type { Usuario } from "@modules/usuarios/domain/models/usuario.entity";
 import {
   USUARIO_REPOSITORY,
   type UsuarioRepository,
@@ -39,16 +40,15 @@ export class UsuarioService {
     // hash da senha ANTES de persistir
     const hashedPassword = await bcrypt.hash(dto.password, 10);
 
-    const user = Usuario.restore({
-      email: dto.email.toLowerCase(),
-      password: hashedPassword,
-      jogadorId: this.parseOptionalBigInt(dto.jogadorId, "jogadorId"),
-      administradorId: this.parseOptionalBigInt(
-        dto.administradorId,
-        "administradorId",
-      ),
-      permissions: this.normalizePermissions(dto.permissions),
-    })!;
+    const user = new UsuarioBuilder()
+      .comEmail(dto.email.toLowerCase())
+      .comSenhaHash(hashedPassword)
+      .comJogadorId(this.parseOptionalBigInt(dto.jogadorId, "jogadorId"))
+      .comAdministradorId(
+        this.parseOptionalBigInt(dto.administradorId, "administradorId"),
+      )
+      .comPermissoes(this.normalizePermissions(dto.permissions))
+      .build();
 
     await this.userRepository.create(user);
 
@@ -98,29 +98,27 @@ export class UsuarioService {
       ? await bcrypt.hash(dto.password, 10)
       : current.password;
 
-    const updatedUser = Usuario.restore({
-      id: current.id,
-      email,
-      password,
-      jogadorId:
-        dto.jogadorId !== undefined
-          ? this.parseOptionalBigInt(dto.jogadorId, "jogadorId")
-          : current.jogadorId ?? null,
-      administradorId:
-        dto.administradorId !== undefined
-          ? this.parseOptionalBigInt(dto.administradorId, "administradorId")
-          : current.administradorId ?? null,
-      permissions:
-        dto.permissions !== undefined
-          ? this.normalizePermissions(dto.permissions)
-          : current.permissions,
-    });
+    const builder = UsuarioBuilder.aPartirDe(current)
+      .comEmail(email)
+      .comSenhaHash(password);
 
-    if (!updatedUser) {
-      throw new NotFoundException("Usuário não encontrado.");
+    if (dto.jogadorId !== undefined) {
+      builder.comJogadorId(
+        this.parseOptionalBigInt(dto.jogadorId, "jogadorId"),
+      );
     }
 
-    await this.userRepository.update(updatedUser);
+    if (dto.administradorId !== undefined) {
+      builder.comAdministradorId(
+        this.parseOptionalBigInt(dto.administradorId, "administradorId"),
+      );
+    }
+
+    if (dto.permissions !== undefined) {
+      builder.comPermissoes(this.normalizePermissions(dto.permissions));
+    }
+
+    await this.userRepository.update(builder.build());
 
     const refreshed = await this.userRepository.findById(parsedId);
 

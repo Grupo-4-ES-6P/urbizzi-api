@@ -1,11 +1,11 @@
 import { AuthService } from "@modules/auth/application/services/auth.service";
-import { UsuarioAuthEntity } from "@modules/auth/domain/models/usuario-auth.entity";
 import type { AuthUsuarioRepository } from "@modules/auth/domain/repositories/auth-usuario.repository";
 import { UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import { compare } from "bcryptjs";
 import type { Mock, Mocked, MockedFunction } from "jest-mock";
+import { umUsuarioAuth } from "../builders/usuario-auth.builder";
 
 jest.mock("bcryptjs", () => ({
   compare: jest.fn(),
@@ -30,17 +30,6 @@ const makeJwtService = (): JwtServiceMock => ({
 const makeConfigService = (): ConfigServiceMock => ({
   get: jest.fn(),
 });
-
-const makeUsuario = (overrides?: Partial<UsuarioAuthEntity>) =>
-  new UsuarioAuthEntity({
-    id: 1n,
-    email: "admin@quadras.com",
-    senhaHash: "senha-hash",
-    idJogador: null,
-    idAdministrador: 7n,
-    permissoes: "ADMIN, FINANCEIRO",
-    ...overrides,
-  });
 
 describe("AuthService", () => {
   const compareMock = compare as MockedFunction<typeof compare>;
@@ -82,7 +71,7 @@ describe("AuthService", () => {
       configService as unknown as ConfigService,
     );
 
-    repository.findByEmail.mockResolvedValue(makeUsuario());
+    repository.findByEmail.mockResolvedValue(umUsuarioAuth().build());
     compareMock.mockResolvedValue(false);
 
     await expect(
@@ -104,13 +93,13 @@ describe("AuthService", () => {
       jwtService as unknown as JwtService,
       configService as unknown as ConfigService,
     );
-    const usuario = makeUsuario({
-      id: 10n,
-      email: "Admin@Quadras.com",
-      idJogador: 22n,
-      idAdministrador: 33n,
-      permissoes: "ADMIN, FINANCEIRO,  ",
-    });
+    const usuario = umUsuarioAuth()
+      .comId(10n)
+      .comEmail("Admin@Quadras.com")
+      .comJogador(22n)
+      .comAdministrador(33n)
+      .comPermissoes("ADMIN, FINANCEIRO,  ")
+      .build();
 
     repository.findByEmail.mockResolvedValue(usuario);
     compareMock.mockResolvedValue(true);
@@ -155,7 +144,9 @@ describe("AuthService", () => {
       configService as unknown as ConfigService,
     );
 
-    repository.findByEmail.mockResolvedValue(makeUsuario({ permissoes: null }));
+    repository.findByEmail.mockResolvedValue(
+      umUsuarioAuth().comPermissoes(null).build(),
+    );
     compareMock.mockResolvedValue(true);
     jwtService.signAsync.mockResolvedValue("token-456");
     configService.get.mockReturnValue(undefined);

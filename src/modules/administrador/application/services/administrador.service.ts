@@ -5,6 +5,10 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
+import {
+  type PaginacaoLinks,
+  PaginacaoLinksBuilder,
+} from "@shared/infra/hateoas/paginacao-links.builder";
 import type { AdministradorEntity } from "../../domain/models/administrador.entity";
 import {
   ADMINISTRADOR_REPOSITORY,
@@ -26,13 +30,7 @@ export interface BuscarAdministradoresPaginadoResultado {
   paginacao: AdministradorPaginacao;
 }
 
-export interface AdministradoresLinksPaginados {
-  self: string;
-  first: string;
-  last: string;
-  next?: string;
-  prev?: string;
-}
+export type AdministradoresLinksPaginados = PaginacaoLinks;
 
 @Injectable()
 export class AdministradorService {
@@ -190,38 +188,16 @@ export class AdministradorService {
     filtros: BuscarAdministradoresFiltros,
     paginacao: AdministradorPaginacao,
   ): AdministradoresLinksPaginados {
-    const lastPage = paginacao.totalPages > 0 ? paginacao.totalPages : 1;
-
-    const links: AdministradoresLinksPaginados = {
-      self: this.buildPageLink(
-        basePath,
-        filtros,
-        paginacao.page,
-        paginacao.perPage,
-      ),
-      first: this.buildPageLink(basePath, filtros, 1, paginacao.perPage),
-      last: this.buildPageLink(basePath, filtros, lastPage, paginacao.perPage),
-    };
-
-    if (paginacao.page > 1) {
-      links.prev = this.buildPageLink(
-        basePath,
-        filtros,
-        paginacao.page - 1,
-        paginacao.perPage,
-      );
-    }
-
-    if (paginacao.page < lastPage) {
-      links.next = this.buildPageLink(
-        basePath,
-        filtros,
-        paginacao.page + 1,
-        paginacao.perPage,
-      );
-    }
-
-    return links;
+    return PaginacaoLinksBuilder.para(basePath)
+      .naPagina(paginacao.page)
+      .comItensPorPagina(paginacao.perPage)
+      .comTotalDePaginas(paginacao.totalPages)
+      .comFiltros({
+        nome: filtros.nome,
+        email: filtros.email,
+        cnpj: filtros.cnpj,
+      })
+      .build();
   }
 
   buildAdministradorLinks(
@@ -261,31 +237,5 @@ export class AdministradorService {
 
   private normalizeCnpj(cnpj: string): string {
     return cnpj.replace(/\D/g, "");
-  }
-
-  private buildPageLink(
-    basePath: string,
-    filtros: BuscarAdministradoresFiltros,
-    page: number,
-    perPage: number,
-  ): string {
-    const params = new URLSearchParams();
-
-    params.set("page", page.toString());
-    params.set("perPage", perPage.toString());
-
-    if (filtros.nome) {
-      params.set("nome", filtros.nome);
-    }
-
-    if (filtros.email) {
-      params.set("email", filtros.email);
-    }
-
-    if (filtros.cnpj) {
-      params.set("cnpj", filtros.cnpj);
-    }
-
-    return `${basePath}?${params.toString()}`;
   }
 }
