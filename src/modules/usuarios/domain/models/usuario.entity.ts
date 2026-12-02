@@ -81,7 +81,7 @@ export class Usuario {
   //setters
   set id(id: bigint) {
     if (this._id !== undefined) {
-      throw "id alredy defined lmao";
+      throw new Error("id alredy defined lmao");
     } 
     this._id = id;
   }

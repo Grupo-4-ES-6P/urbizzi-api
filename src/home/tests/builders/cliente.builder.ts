@@ -6,7 +6,7 @@ import {
 } from "@modules/clientes/domain/models/cliente.entity";
 
 export class ClienteBuilder {
-  private props: ClienteEntityProps = {
+  private readonly props: ClienteEntityProps = {
     id: 1n,
     tipoDocumento: TipoDocumentoCliente.CPF,
     documentoIdentificacao: "52998224725",

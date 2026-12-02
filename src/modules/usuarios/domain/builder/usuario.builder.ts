@@ -6,7 +6,7 @@ import {
 } from "../models/usuario.entity";
 
 export class UsuarioBuilder {
-    private props: Partial<UsuarioProps> = {status: StatusUsuario.PENDENTE_ATIVACAO, perfil: Perfil.CORRETOR}
+    private readonly props: Partial<UsuarioProps> = {status: StatusUsuario.PENDENTE_ATIVACAO, perfil: Perfil.CORRETOR}
 
     constructor (id?: bigint) {
         this.props.id = id;
@@ -28,23 +28,23 @@ export class UsuarioBuilder {
     }
 
     // builders (padrão fluente)...
-    withName(name: string): UsuarioBuilder {
+    withName(name: string): this {
         this.props.name = name;
         return this;
     }
-    withEmail(email: string): UsuarioBuilder {
+    withEmail(email: string): this {
         this.props.email = email;
         return this;
     }
-    withPassword(password: string): UsuarioBuilder {
+    withPassword(password: string): this {
         this.props.password = password;
         return this;
     }
-    withPermissions(permissions: string[]): UsuarioBuilder {
+    withPermissions(permissions: string[]): this {
         this.props.permissions = permissions;
         return this;
     }
-    withStatus(status: StatusUsuario | string): UsuarioBuilder {
+    withStatus(status: StatusUsuario | string): this {
         switch(status) {
             case "PENDENTE_ATIVACAO":
                 this.props.status = StatusUsuario.PENDENTE_ATIVACAO;
@@ -57,29 +57,29 @@ export class UsuarioBuilder {
         }
         return this;
     }
-    withAnexoId(anexoId?: bigint | null): UsuarioBuilder {
+    withAnexoId(anexoId?: bigint | null): this {
         this.props.anexoId = anexoId ?? null;
         return this;
     }
-    withPerfil(perfil?: Perfil | string): UsuarioBuilder {
+    withPerfil(perfil?: Perfil | string): this {
         if (perfil && Object.values(Perfil).includes(perfil as Perfil)) {
             this.props.perfil = perfil as Perfil;
         }
         return this;
     }
-    withTrocarSenha(trocarSenha?: boolean): UsuarioBuilder {
+    withTrocarSenha(trocarSenha?: boolean): this {
         this.props.trocarSenha = trocarSenha ?? false;
         return this;
     }
-    withUltimoAcesso(ultimoAcesso?: Date | null): UsuarioBuilder {
+    withUltimoAcesso(ultimoAcesso?: Date | null): this {
         this.props.ultimoAcesso = ultimoAcesso ?? null;
         return this;
     }
-    withCreatedAt(createdAt?: Date): UsuarioBuilder {
+    withCreatedAt(createdAt?: Date): this {
         this.props.createdAt = createdAt;
         return this;
     }
-    withUpdatedAt(updated_at?: Date): UsuarioBuilder {
+    withUpdatedAt(updated_at?: Date): this {
         this.props.updatedAt = updated_at;
         return this;
     }
