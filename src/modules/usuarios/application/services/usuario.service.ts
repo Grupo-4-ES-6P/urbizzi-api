@@ -104,27 +104,21 @@ export class UsuarioService {
       ? await bcrypt.hash(dto.password, 10)
       : current.password;
 
-    const updatedUser = new UsuarioBuilder(parsedId)
-      .withName(dto.name??current.name.toString())
-      .withEmail(dto.email??current.email)
+    const builder = UsuarioBuilder.from(current)
       .withPassword(password)
-      .withStatus(dto.status??current.status)
-      .withPerfil(dto.perfil ?? current.perfil)
       .withTrocarSenha(dto.password ? true : current.trocarSenha)
-      .withPermissions(
-        dto.permissions !== undefined 
-        ? this.normalizePermissions(dto.permissions) 
-        : current.permissions)
-      .withAnexoId(
-        dto.anexoId !== undefined 
-        ? dto.anexoId 
-        : current.anexoId)
-      .withUpdatedAt(new Date())
-      .build()
+      .withUpdatedAt(new Date());
 
-    if (!updatedUser) {
-      throw new NotFoundException("Usuário não encontrado.");
+    if (dto.name !== undefined) builder.withName(dto.name);
+    if (dto.email !== undefined) builder.withEmail(dto.email);
+    if (dto.status !== undefined) builder.withStatus(dto.status);
+    if (dto.perfil !== undefined) builder.withPerfil(dto.perfil);
+    if (dto.permissions !== undefined) {
+      builder.withPermissions(this.normalizePermissions(dto.permissions));
     }
+    if (dto.anexoId !== undefined) builder.withAnexoId(dto.anexoId);
+
+    const updatedUser = builder.build();
 
     await this.garantirAdministradorAtivo(current, updatedUser);
     await this.userRepository.update(updatedUser);

@@ -28,7 +28,7 @@ export class Usuario {
   private _password?: string; // sempre armazenado como hash
   private _permissions?: string[];
   private _status?: StatusUsuario;
-  private _anexoId?: bigint;
+  private _anexoId?: bigint | null;
   private _perfil?: Perfil;
   private _ultimoAcesso?: Date | null;
   private _trocarSenha?: boolean;
@@ -58,8 +58,9 @@ export class Usuario {
   get status() {
     return this._status ?? StatusUsuario.INATIVO;
   }
+  // null = sem anexo (FK opcional)
   get anexoId() {
-    return this._anexoId ?? BigInt(0);
+    return this._anexoId ?? null;
   }
   get perfil() {
     return this._perfil ?? Perfil.CORRETOR;
@@ -99,7 +100,7 @@ export class Usuario {
   set status(status: StatusUsuario) {
     this._status = status;
   }
-  set anexoId(anexoId: bigint) {
+  set anexoId(anexoId: bigint | null) {
     this._anexoId = anexoId;
   }
   set perfil(perfil: Perfil) {
