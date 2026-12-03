@@ -2,23 +2,15 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { CreateClienteDto } from "@modules/clientes/application/dto/create-cliente.dto";
 import { UpdateClienteDto } from "@modules/clientes/application/dto/update-cliente.dto";
 import { ClienteService } from "@modules/clientes/application/services/cliente.service";
-import {
-  ClienteEntity,
-  TipoDocumentoCliente,
-} from "@modules/clientes/domain/models/cliente.entity";
 import { ClienteController } from "@modules/clientes/infra/controllers/cliente.controller";
 import { PERMISSOES_KEY } from "@shared/decorators/permissoes.decorator";
 import type { Mocked } from "jest-mock";
+import { umCliente } from "../builders/cliente.builder";
 
-const cliente = new ClienteEntity({
-  id: 1n,
-  tipoDocumento: TipoDocumentoCliente.CPF,
-  documentoIdentificacao: "52998224725",
-  nome: "Maria Silva",
-  telefone: "45999999999",
-  dataCadastro: new Date("2026-09-27T12:00:00Z"),
-  dataAtualizacao: new Date("2026-09-27T12:00:00Z"),
-});
+const cliente = umCliente()
+  .withDataCadastro(new Date("2026-09-27T12:00:00Z"))
+  .withDataAtualizacao(new Date("2026-09-27T12:00:00Z"))
+  .build();
 
 describe("ClienteController", () => {
   it("serializa bigint e datas na consulta por ID", async () => {

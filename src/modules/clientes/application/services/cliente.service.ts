@@ -246,10 +246,9 @@ export class ClienteService {
 
   private async comContatos(cliente: ClienteEntity): Promise<ClienteEntity> {
     if (!cliente.id) return cliente;
-    return new ClienteEntity({
-      ...cliente,
-      contatos: await this.clienteRepository.findContatos(cliente.id),
-    });
+    return ClienteBuilder.from(cliente)
+      .withContatos(await this.clienteRepository.findContatos(cliente.id))
+      .build();
   }
 
   private validateMeioDeContato(input: {

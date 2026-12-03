@@ -1,5 +1,4 @@
 import { AuthService } from "@modules/auth/application/services/auth.service";
-import { UsuarioAuthEntity } from "@modules/auth/domain/models/usuario-auth.entity";
 import type { AuthUsuarioRepository } from "@modules/auth/domain/repositories/auth-usuario.repository";
 import type { PermissaoService } from "@modules/permissoes/application/services/permissao.service";
 import { BadRequestException } from "@nestjs/common";
@@ -7,25 +6,23 @@ import type { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import type { EmailService } from "@shared/infra/email/email.service";
 import { compare, hashSync } from "bcryptjs";
+import { umUsuarioAuth } from "../builders/usuario-auth.builder";
 
 const SENHA = "senha-antiga";
 
 function cenario() {
-  let usuario = new UsuarioAuthEntity({
-    id: 5n,
-    name: "Ana",
-    email: "ana@urbizzi.com",
-    senhaHash: hashSync(SENHA, 4),
-    anexoId: null,
-    permissoes: [],
-    status: "ATIVO",
-  });
+  const builder = umUsuarioAuth()
+    .withId(5n)
+    .withName("Ana")
+    .withEmail("ana@urbizzi.com")
+    .withSenhaHash(hashSync(SENHA, 4));
+  let usuario = builder.build();
   const repository: jest.Mocked<AuthUsuarioRepository> = {
     findByEmail: jest.fn(async () => usuario),
     findById: jest.fn(async () => usuario),
     registrarAcesso: jest.fn(),
     atualizarSenha: jest.fn(async (_id, senhaHash) => {
-      usuario = new UsuarioAuthEntity({ ...usuario, senhaHash, permissoes: [] });
+      usuario = builder.withSenhaHash(senhaHash).build();
     }),
   };
   const email = { enviar: jest.fn() };

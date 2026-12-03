@@ -17,4 +17,21 @@ describe("UsuarioAuthBuilder", () => {
     expect(usuario.perfil).toBe(Perfil.CORRETOR);
     expect(usuario.trocarSenha).toBe(false);
   });
+
+  it("restore preserva trocarSenha e devolve null sem dados", () => {
+    const usuario = UsuarioAuthBuilder.restore({
+      id: 2n,
+      name: "Bia",
+      email: "bia@urbizzi.com",
+      senhaHash: "hash",
+      anexoId: null,
+      permissoes: [],
+      status: "ATIVO",
+      trocarSenha: true,
+    });
+
+    expect(usuario?.trocarSenha).toBe(true);
+    expect(usuario?.perfil).toBe(Perfil.CORRETOR);
+    expect(UsuarioAuthBuilder.restore(null)).toBeNull();
+  });
 });

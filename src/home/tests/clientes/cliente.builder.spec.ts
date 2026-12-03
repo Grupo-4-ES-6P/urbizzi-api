@@ -58,6 +58,24 @@ describe("ClienteBuilder (domínio)", () => {
     expect(mantido.enderecoCidade).toBe("Cascavel");
   });
 
+  it("from anexa contatos mantendo os demais campos", () => {
+    const atual = umCliente().build();
+    const contato = {
+      data: "2026-11-20",
+      canal: "WhatsApp",
+      responsavel: "Arthur",
+      imovelId: null,
+      assunto: "Primeiro contato",
+      resultado: "novo" as const,
+    };
+
+    const cliente = ClienteBuilder.from(atual).withContatos([contato]).build();
+
+    expect(cliente.contatos).toEqual([contato]);
+    expect(cliente.nome).toBe(atual.nome);
+    expect(atual.contatos).toEqual([]);
+  });
+
   it("build pode ser chamado em etapas sem afetar a entidade anterior", () => {
     const builder = new ClienteBuilder(TipoDocumentoCliente.CPF, "1").withNome(
       "A",

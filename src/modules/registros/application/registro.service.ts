@@ -4,6 +4,7 @@ import { DrizzleService } from "@shared/infra/database/drizzle/drizzle.service";
 import { and, asc, eq, type SQL } from "drizzle-orm";
 import type { TabelaRegistro } from "../infra/schemas/registros.schema";
 import type { RegistroDto } from "./dto/registro.dto";
+import { RegistroValoresBuilder } from "./registro-valores.builder";
 
 export interface ConfigRegistro {
   nome: string;
@@ -26,8 +27,6 @@ export interface RegistroResponse {
 }
 
 type Linha = TabelaRegistro["$inferSelect"];
-
-const opcionalBigInt = (valor?: number | null) => (valor == null ? null : BigInt(valor));
 
 export class RegistroService {
   constructor(
@@ -59,15 +58,7 @@ export class RegistroService {
     this.exigirPermissaoDoStatus(dto.status, usuario);
     const [linha] = await this.drizzle.db
       .insert(this.tabela)
-      .values({
-        codigo: dto.codigo?.trim() || null,
-        idLote: opcionalBigInt(dto.idLote),
-        idCliente: opcionalBigInt(dto.idCliente),
-        status: dto.status ?? null,
-        data: dto.data ? new Date(dto.data) : null,
-        valor: dto.valor ?? null,
-        detalhes: dto.detalhes ?? {},
-      })
+      .values(this.valores(dto).buildNovo())
       .returning();
     return this.toResponse(linha);
   }
@@ -78,18 +69,9 @@ export class RegistroService {
     const atual = await this.linha(parsedId);
     if (dto.status !== undefined && dto.status !== atual.status) this.exigirPermissaoDoStatus(dto.status, usuario);
 
-    const valores: Partial<Linha> = { updatedAt: new Date() };
-    if (dto.codigo !== undefined) valores.codigo = dto.codigo?.trim() || null;
-    if (dto.idLote !== undefined) valores.idLote = opcionalBigInt(dto.idLote);
-    if (dto.idCliente !== undefined) valores.idCliente = opcionalBigInt(dto.idCliente);
-    if (dto.status !== undefined) valores.status = dto.status;
-    if (dto.data !== undefined) valores.data = dto.data ? new Date(dto.data) : null;
-    if (dto.valor !== undefined) valores.valor = dto.valor;
-    if (dto.detalhes !== undefined) valores.detalhes = dto.detalhes;
-
     const [linha] = await this.drizzle.db
       .update(this.tabela)
-      .set(valores)
+      .set(this.valores(dto).buildAtualizacao())
       .where(eq(this.tabela.id, parsedId))
       .returning();
     return this.toResponse(linha);
@@ -99,6 +81,17 @@ export class RegistroService {
     const parsedId = this.parseId(id);
     await this.linha(parsedId);
     await this.drizzle.db.delete(this.tabela).where(eq(this.tabela.id, parsedId));
+  }
+
+  private valores(dto: RegistroDto): RegistroValoresBuilder {
+    return new RegistroValoresBuilder()
+      .withCodigo(dto.codigo)
+      .withIdLote(dto.idLote)
+      .withIdCliente(dto.idCliente)
+      .withStatus(dto.status)
+      .withData(dto.data)
+      .withValor(dto.valor)
+      .withDetalhes(dto.detalhes);
   }
 
   private async linha(id: bigint): Promise<Linha> {

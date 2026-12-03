@@ -1,6 +1,7 @@
 import {
   ClienteEntity,
   type ClienteEntityProps,
+  type ContatoComercial,
   type StatusCliente,
   type TipoDocumentoCliente,
 } from "../models/cliente.entity";
@@ -95,6 +96,9 @@ export class ClienteBuilder {
   }
   withStatus(status?: StatusCliente): this {
     return this.set("status", status);
+  }
+  withContatos(contatos?: ContatoComercial[]): this {
+    return this.set("contatos", contatos);
   }
 
   build(): ClienteEntity {

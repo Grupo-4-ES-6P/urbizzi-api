@@ -10,7 +10,8 @@ import { BadRequestException, ConflictException, Inject, Injectable, NotFoundExc
 import { ResponseLoteDto } from "../dto/lote-response.dto";
 import { UpdateLoteDto } from "../dto/lote-update.dto";
 
-const opcionalBigInt = (valor?: number | null) => (valor == null ? null : BigInt(valor));
+const opcionalBigInt = (valor?: number | null) =>
+    valor === undefined ? undefined : valor === null ? null : BigInt(valor);
 
 @Injectable()
 export class LoteService {
@@ -48,25 +49,24 @@ export class LoteService {
         const atual = await this.loteRepository.findById(parsedId);
         if (!atual) throw new NotFoundException("Lote não encontrado");
 
-        const escolher = <T>(novo: T | undefined, anterior: T) => (novo === undefined ? anterior : novo);
         const matricula = dto.matricula === undefined ? atual.matricula : dto.matricula?.trim() || null;
         await this.validarMatricula(matricula, parsedId);
 
-        const lote = new LoteBuilder(parsedId)
+        // tipo vazio e estado/publicado null mantêm
+        const lote = LoteBuilder.from(atual)
             .withMatricula(matricula)
-            .withTipo(dto.tipo?.trim() || atual.tipo)
-            .withAreaQuadrada(escolher(dto.areaQuadrada, atual.areaQuadrada))
-            .withValor(escolher(dto.valor, atual.valor))
-            .withEstado(dto.estado ?? atual.estado)
-            .withInformacoesComplementares(escolher(dto.informacoesComplementares, atual.informacoesComplementares))
-            .withLatitude(escolher(dto.latitude, atual.latitude))
-            .withLongitude(escolher(dto.longitude, atual.longitude))
-            .withPublicado(dto.publicado ?? atual.publicado)
-            .withIdQuadra(dto.idQuadra === undefined ? atual.idQuadra : opcionalBigInt(dto.idQuadra))
-            .withIdLogradouro(dto.idLogradouro === undefined ? atual.idLogradouro : opcionalBigInt(dto.idLogradouro))
-            .withIdAnexo(dto.idAnexo === undefined ? atual.idAnexo : opcionalBigInt(dto.idAnexo))
-            .withDetalhes(dto.detalhes ?? atual.detalhes)
-            .withCreatedAt(atual.createdAt)
+            .withTipo(dto.tipo?.trim() || undefined)
+            .withAreaQuadrada(dto.areaQuadrada)
+            .withValor(dto.valor)
+            .withEstado(dto.estado ?? undefined)
+            .withInformacoesComplementares(dto.informacoesComplementares)
+            .withLatitude(dto.latitude)
+            .withLongitude(dto.longitude)
+            .withPublicado(dto.publicado ?? undefined)
+            .withIdQuadra(opcionalBigInt(dto.idQuadra))
+            .withIdLogradouro(opcionalBigInt(dto.idLogradouro))
+            .withIdAnexo(opcionalBigInt(dto.idAnexo))
+            .withDetalhes(dto.detalhes ?? undefined)
             .build();
 
         const salvo = await this.loteRepository.update(lote);

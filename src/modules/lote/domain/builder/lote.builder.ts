@@ -1,5 +1,6 @@
 import { Lote, type LoteProps } from "../model/lote.entity";
 
+/** Nos with*, undefined mantém o valor atual e null limpa. */
 export class LoteBuilder {
     private props: Partial<LoteProps> = { detalhes: {} };
 
@@ -7,57 +8,50 @@ export class LoteBuilder {
         this.props.id = id;
     }
 
-    withMatricula(matricula?: string | null): LoteBuilder {
-        this.props.matricula = matricula ?? null;
-        return this;
+    static from(lote: Lote): LoteBuilder {
+        const builder = new LoteBuilder(lote.id);
+        builder.props = { ...lote };
+        return builder;
     }
-    withTipo(tipo: string): LoteBuilder {
-        this.props.tipo = tipo;
-        return this;
+
+    withMatricula(matricula?: string | null): LoteBuilder {
+        return this.set("matricula", matricula);
+    }
+    withTipo(tipo?: string): LoteBuilder {
+        return this.set("tipo", tipo);
     }
     withAreaQuadrada(areaQuadrada?: number | null): LoteBuilder {
-        this.props.areaQuadrada = areaQuadrada ?? null;
-        return this;
+        return this.set("areaQuadrada", areaQuadrada);
     }
     withValor(valor?: number | null): LoteBuilder {
-        this.props.valor = valor ?? null;
-        return this;
+        return this.set("valor", valor);
     }
-    withEstado(estado: string): LoteBuilder {
-        this.props.estado = estado;
-        return this;
+    withEstado(estado?: string): LoteBuilder {
+        return this.set("estado", estado);
     }
     withInformacoesComplementares(informacoes?: string | null): LoteBuilder {
-        this.props.informacoesComplementares = informacoes ?? null;
-        return this;
+        return this.set("informacoesComplementares", informacoes);
     }
     withLatitude(latitude?: number | null): LoteBuilder {
-        this.props.latitude = latitude ?? null;
-        return this;
+        return this.set("latitude", latitude);
     }
     withLongitude(longitude?: number | null): LoteBuilder {
-        this.props.longitude = longitude ?? null;
-        return this;
+        return this.set("longitude", longitude);
     }
-    withPublicado(publicado: boolean): LoteBuilder {
-        this.props.publicado = publicado;
-        return this;
+    withPublicado(publicado?: boolean): LoteBuilder {
+        return this.set("publicado", publicado);
     }
     withIdQuadra(idQuadra?: bigint | null): LoteBuilder {
-        this.props.idQuadra = idQuadra ?? null;
-        return this;
+        return this.set("idQuadra", idQuadra);
     }
     withIdLogradouro(idLogradouro?: bigint | null): LoteBuilder {
-        this.props.idLogradouro = idLogradouro ?? null;
-        return this;
+        return this.set("idLogradouro", idLogradouro);
     }
     withIdAnexo(idAnexo?: bigint | null): LoteBuilder {
-        this.props.idAnexo = idAnexo ?? null;
-        return this;
+        return this.set("idAnexo", idAnexo);
     }
     withDetalhes(detalhes?: Record<string, unknown> | null): LoteBuilder {
-        this.props.detalhes = detalhes ?? {};
-        return this;
+        return this.set("detalhes", detalhes === null ? {} : detalhes);
     }
     withCreatedAt(createdAt: Date): LoteBuilder {
         this.props.createdAt = createdAt;
@@ -68,10 +62,15 @@ export class LoteBuilder {
         return this;
     }
     build(): Lote {
-        return new Lote(this.props as LoteProps);
+        return new Lote({ ...this.props } as LoteProps);
     }
 
     static restore(props?: LoteProps | null): Lote | null {
         return props ? new Lote(props) : null;
+    }
+
+    private set<K extends keyof LoteProps>(campo: K, valor: LoteProps[K] | undefined): LoteBuilder {
+        if (valor !== undefined) this.props[campo] = valor;
+        return this;
     }
 }

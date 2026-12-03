@@ -1,6 +1,5 @@
 import { CreateLoteamentoDto } from "@modules/loteamento/application/dto/create-loteamento.dto";
 import { LoteamentoService } from "@modules/loteamento/application/services/loteamento.service";
-import { LoteamentoEntity } from "@modules/loteamento/domain/models/loteamento.entity";
 import type { LoteamentoRepository } from "@modules/loteamento/domain/repositories/loteamento.repository";
 import { LoteamentoController } from "@modules/loteamento/infra/controllers/loteamento.controller";
 import { BadRequestException } from "@nestjs/common";
@@ -10,15 +9,14 @@ import { JwtAuthGuard } from "@shared/guards/jwt-auth.guard";
 import { PermissoesGuard } from "@shared/guards/permissoes.guard";
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
+import { umLoteamento } from "../builders/loteamento.builder";
 
-const loteamento = new LoteamentoEntity({
-  idLoteamento: 1,
-  nome: "Jardim",
-  descricao: "",
-  situacao: "em_comercializacao",
-  publicado: false,
-  idBairro: null,
-});
+const loteamento = umLoteamento()
+  .withNome("Jardim")
+  .withDescricao("")
+  .withSituacao("em_comercializacao")
+  .withIdBairro(null)
+  .build();
 
 const makeRepository = (): jest.Mocked<LoteamentoRepository> => ({
   save: jest.fn().mockResolvedValue(loteamento),
