@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { ClienteService } from "@modules/clientes/application/services/cliente.service";
 import {
-  ClienteEntity,
   StatusCliente,
   TipoDocumentoCliente,
 } from "@modules/clientes/domain/models/cliente.entity";
 import type { ClienteRepository } from "@modules/clientes/domain/repositories/cliente.repository";
 import { BadRequestException, ConflictException } from "@nestjs/common";
 import type { Mocked } from "jest-mock";
+import { umCliente } from "../builders/cliente.builder";
 
 const makeRepository = (): Mocked<ClienteRepository> => ({
   save: jest.fn(),
@@ -20,18 +20,6 @@ const makeRepository = (): Mocked<ClienteRepository> => ({
   replaceContatos: jest.fn(),
 });
 
-const makeCliente = (overrides: Partial<ClienteEntity> = {}) =>
-  Object.assign(
-    new ClienteEntity({
-      id: 1n,
-      tipoDocumento: TipoDocumentoCliente.CPF,
-      documentoIdentificacao: "52998224725",
-      nome: "Maria Silva",
-      telefone: "45999999999",
-    }),
-    overrides,
-  );
-
 describe("ClienteService", () => {
   beforeEach(() => jest.clearAllMocks());
 
@@ -39,7 +27,7 @@ describe("ClienteService", () => {
     const repository = makeRepository();
     const service = new ClienteService(repository);
     repository.findByDocumento.mockResolvedValue(null);
-    repository.save.mockResolvedValue(makeCliente());
+    repository.save.mockResolvedValue(umCliente().build());
 
     const result = await service.create({
       tipoDocumento: TipoDocumentoCliente.CPF,
@@ -59,7 +47,10 @@ describe("ClienteService", () => {
         status: StatusCliente.ATIVO,
       }),
     );
-    expect(result.cliente).toEqual(makeCliente({ dataCadastro: result.cliente.dataCadastro, dataAtualizacao: result.cliente.dataAtualizacao }));
+    expect(result.cliente).toEqual(umCliente()
+        .withDataCadastro(result.cliente.dataCadastro)
+        .withDataAtualizacao(result.cliente.dataAtualizacao)
+        .build());
   });
 
   it("rejeita CPF inválido", async () => {
@@ -78,7 +69,7 @@ describe("ClienteService", () => {
   it("rejeita documento duplicado", async () => {
     const repository = makeRepository();
     const service = new ClienteService(repository);
-    repository.findByDocumento.mockResolvedValue(makeCliente());
+    repository.findByDocumento.mockResolvedValue(umCliente().build());
     await expect(
       service.create({
         tipoDocumento: TipoDocumentoCliente.CPF,
@@ -94,10 +85,10 @@ describe("ClienteService", () => {
     const repository = makeRepository();
     const service = new ClienteService(repository);
     repository.findById.mockResolvedValue(
-      makeCliente({ status: StatusCliente.INATIVO }),
+      umCliente().withStatus(StatusCliente.INATIVO).build(),
     );
 
-    repository.update.mockResolvedValue(makeCliente({ status: StatusCliente.INATIVO }));
+    repository.update.mockResolvedValue(umCliente().withStatus(StatusCliente.INATIVO).build());
     const result = await service.deactivate("1");
 
     expect(repository.update).toHaveBeenCalledWith(1n, { status: StatusCliente.INATIVO });

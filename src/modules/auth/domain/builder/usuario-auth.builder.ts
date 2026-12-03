@@ -1,50 +1,50 @@
 import { Perfil } from "@modules/permissoes/domain/permissoes.catalogo";
-import { 
+import {
     UsuarioAuthEntity,
     UsuarioAuthEntityProps
 } from "../models/usuario-auth.entity";
 
 export class UsuarioAuthBuilder {
-    usuarioAuth: Partial<UsuarioAuthEntity> = { perfil: Perfil.CORRETOR }
+    private readonly props: Partial<UsuarioAuthEntityProps> = { perfil: Perfil.CORRETOR }
 
     constructor(id: bigint) {
-        this.usuarioAuth.id = id;
+        this.props.id = id;
     }
 
-    withName(name: string): UsuarioAuthBuilder {
-        this.usuarioAuth.name = name;
+    withName(name: string): this {
+        this.props.name = name;
         return this;
     }
-    withEmail(email: string): UsuarioAuthBuilder {
-        this.usuarioAuth.email = email;
+    withEmail(email: string): this {
+        this.props.email = email;
         return this;
     }
-    withHashPassword(hashPassword: string): UsuarioAuthBuilder {
-        this.usuarioAuth.senhaHash = hashPassword;
+    withHashPassword(hashPassword: string): this {
+        this.props.senhaHash = hashPassword;
         return this;
     }
-    withAnexoId(anexoId: bigint | null): UsuarioAuthBuilder {
-        this.usuarioAuth.anexoId = anexoId;
+    withAnexoId(anexoId: bigint | null): this {
+        this.props.anexoId = anexoId;
         return this;
     }
-    withPermissions(permissions: string[] | null): UsuarioAuthBuilder {
-        this.usuarioAuth.permissoes = permissions;
+    withPermissions(permissions: string[] | null): this {
+        this.props.permissoes = permissions;
         return this;
     }
-    withStatus(status: string): UsuarioAuthBuilder {
-        this.usuarioAuth.status = status;
+    withStatus(status: string): this {
+        this.props.status = status;
         return this;
     }
-    withPerfil(perfil: string): UsuarioAuthBuilder {
-        this.usuarioAuth.perfil = perfil as Perfil;
+    withPerfil(perfil: string): this {
+        this.props.perfil = perfil as Perfil;
         return this;
     }
-    withTrocarSenha(trocarSenha: boolean): UsuarioAuthBuilder {
-        this.usuarioAuth.trocarSenha = trocarSenha;
+    withTrocarSenha(trocarSenha: boolean): this {
+        this.props.trocarSenha = trocarSenha;
         return this;
     }
     build(): UsuarioAuthEntity {
-        return {...this.usuarioAuth} as UsuarioAuthEntity;
+        return new UsuarioAuthEntity(this.props as UsuarioAuthEntityProps);
     }
 
     static restore(props: UsuarioAuthEntityProps): UsuarioAuthEntity {

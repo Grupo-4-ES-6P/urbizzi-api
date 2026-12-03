@@ -1,15 +1,13 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { CreateClienteDto } from "@modules/clientes/application/dto/create-cliente.dto";
 import { ClienteService } from "@modules/clientes/application/services/cliente.service";
-import {
-  ClienteEntity,
-  TipoDocumentoCliente,
-} from "@modules/clientes/domain/models/cliente.entity";
+import { TipoDocumentoCliente } from "@modules/clientes/domain/models/cliente.entity";
 import type { ClienteRepository } from "@modules/clientes/domain/repositories/cliente.repository";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
 import type { Mocked } from "jest-mock";
+import { umCliente } from "../builders/cliente.builder";
 
 const contato = {
   data: "2026-11-20",
@@ -31,18 +29,6 @@ const makeRepository = (): Mocked<ClienteRepository> => ({
   replaceContatos: jest.fn(),
 });
 
-const makeCliente = (overrides: Partial<ClienteEntity> = {}) =>
-  Object.assign(
-    new ClienteEntity({
-      id: 7n,
-      tipoDocumento: TipoDocumentoCliente.CPF,
-      documentoIdentificacao: "52998224725",
-      nome: "Maria Silva",
-      telefone: "45999999999",
-    }),
-    overrides,
-  );
-
 describe("ClienteService — dados complementares", () => {
   beforeEach(() => jest.clearAllMocks());
 
@@ -50,7 +36,7 @@ describe("ClienteService — dados complementares", () => {
     const repository = makeRepository();
     const service = new ClienteService(repository);
     repository.findByDocumento.mockResolvedValue(null);
-    repository.save.mockResolvedValue(makeCliente({ telefone: null }));
+    repository.save.mockResolvedValue(umCliente().withId(7n).withTelefone(null).build());
 
     await service.create({
       tipoDocumento: TipoDocumentoCliente.CPF,
@@ -90,7 +76,7 @@ describe("ClienteService — dados complementares", () => {
   it("apaga o telefone na edição quando vier nulo, mantendo o celular", async () => {
     const repository = makeRepository();
     const service = new ClienteService(repository);
-    const atual = makeCliente({ celular: "45998124477" });
+    const atual = umCliente().withId(7n).withCelular("45998124477").build();
     repository.findById.mockResolvedValue(atual);
     repository.update.mockResolvedValue(atual);
 
@@ -105,7 +91,7 @@ describe("ClienteService — dados complementares", () => {
 
   it("não deixa a edição remover todos os meios de contato", async () => {
     const repository = makeRepository();
-    repository.findById.mockResolvedValue(makeCliente());
+    repository.findById.mockResolvedValue(umCliente().withId(7n).build());
 
     await expect(new ClienteService(repository).update("7", { telefone: null })).rejects.toBeInstanceOf(
       BadRequestException,
@@ -115,7 +101,7 @@ describe("ClienteService — dados complementares", () => {
 
   it("substitui os contatos quando a lista vem na edição", async () => {
     const repository = makeRepository();
-    const atual = makeCliente();
+    const atual = umCliente().withId(7n).build();
     repository.findById.mockResolvedValue(atual);
     repository.update.mockResolvedValue(atual);
 
@@ -127,7 +113,7 @@ describe("ClienteService — dados complementares", () => {
   it("exclui cliente existente e recusa id desconhecido", async () => {
     const repository = makeRepository();
     const service = new ClienteService(repository);
-    repository.findById.mockResolvedValueOnce(makeCliente()).mockResolvedValueOnce(null);
+    repository.findById.mockResolvedValueOnce(umCliente().withId(7n).build()).mockResolvedValueOnce(null);
 
     await service.delete("7");
     expect(repository.delete).toHaveBeenCalledWith(7n);
