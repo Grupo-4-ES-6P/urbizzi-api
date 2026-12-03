@@ -89,6 +89,31 @@ describe("ClienteService — dados complementares", () => {
     expect(repository.replaceContatos).not.toHaveBeenCalled();
   });
 
+  it("mantém os campos que não vieram na edição", async () => {
+    const repository = makeRepository();
+    const atual = umCliente()
+      .withId(7n)
+      .withEmail("maria@x.com")
+      .withRg("123456")
+      .withEnderecoCidade("Cascavel")
+      .build();
+    repository.findById.mockResolvedValue(atual);
+    repository.update.mockResolvedValue(atual);
+
+    await new ClienteService(repository).update("7", { nome: "  Maria Souza " });
+
+    expect(repository.update).toHaveBeenCalledWith(
+      7n,
+      expect.objectContaining({
+        nome: "Maria Souza",
+        email: "maria@x.com",
+        rg: "123456",
+        telefone: "45999999999",
+        enderecoCidade: "Cascavel",
+      }),
+    );
+  });
+
   it("não deixa a edição remover todos os meios de contato", async () => {
     const repository = makeRepository();
     repository.findById.mockResolvedValue(umCliente().withId(7n).build());

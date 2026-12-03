@@ -5,7 +5,7 @@ import {
   TipoDocumentoCliente,
 } from "@modules/clientes/domain/models/cliente.entity";
 
-export class ClienteBuilder {
+export class ClienteFixtureBuilder {
   private readonly props: ClienteEntityProps = {
     id: 1n,
     tipoDocumento: TipoDocumentoCliente.CPF,
@@ -29,6 +29,21 @@ export class ClienteBuilder {
     return this;
   }
 
+  withEmail(email: string | null): this {
+    this.props.email = email;
+    return this;
+  }
+
+  withRg(rg: string | null): this {
+    this.props.rg = rg;
+    return this;
+  }
+
+  withEnderecoCidade(enderecoCidade: string | null): this {
+    this.props.enderecoCidade = enderecoCidade;
+    return this;
+  }
+
   withStatus(status: StatusCliente): this {
     this.props.status = status;
     return this;
@@ -49,4 +64,4 @@ export class ClienteBuilder {
   }
 }
 
-export const umCliente = () => new ClienteBuilder();
+export const umCliente = () => new ClienteFixtureBuilder();

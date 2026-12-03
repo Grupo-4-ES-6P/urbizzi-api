@@ -1,17 +1,12 @@
 import type { AnexoService } from "@modules/anexo/application/services/anexo.service";
-import { AnexoEntity } from "@modules/anexo/domain/models/anexo.entity";
 import { AnexoController } from "@modules/anexo/infra/controllers/anexo.controller";
 import { GUARDS_METADATA } from "@nestjs/common/constants";
 import { PERMISSOES_KEY } from "@shared/decorators/permissoes.decorator";
 import { JwtAuthGuard } from "@shared/guards/jwt-auth.guard";
 import { PermissoesGuard } from "@shared/guards/permissoes.guard";
+import { umAnexo } from "../builders/anexo.builder";
 
-const anexo = new AnexoEntity({
-  idAnexo: 1,
-  tipoArquivo: "application/pdf",
-  caminhoArquivo: "lotes/2/matricula.pdf",
-  dataUpload: new Date("2026-10-19T12:00:00.000Z"),
-});
+const anexo = umAnexo().build();
 
 describe("AnexoController", () => {
   it("cria e serializa a data de upload", async () => {

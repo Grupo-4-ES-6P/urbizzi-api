@@ -2,6 +2,7 @@ import { PermissaoService } from "@modules/permissoes/application/services/permi
 import { usuariosSchema } from "@modules/usuarios/infra/schemas/usuario.schema";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { DrizzleService } from "@shared/infra/database/drizzle/drizzle.service";
+import { EmailBuilder } from "@shared/infra/email/email.builder";
 import { EmailService } from "@shared/infra/email/email.service";
 import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { ConfigNotificacaoService } from "./config-notificacao.service";
@@ -166,14 +167,17 @@ export class NotificacaoService {
       .select({ email: usuariosSchema.email, nome: usuariosSchema.name })
       .from(usuariosSchema)
       .where(inArray(usuariosSchema.id, ids));
-    const base = process.env.APP_URL ?? "http://localhost:8080";
     for (const d of destinatarios) {
       try {
-        await this.email.enviar({
-          para: d.email,
-          assunto: `${evento.titulo} — Urbizzi`,
-          texto: `Olá, ${d.nome}.\n\n${evento.mensagem}${evento.link ? `\n\nAbrir: ${base.replace(/\/$/, "")}${evento.link}` : ""}`,
-        });
+        await this.email.enviar(
+          new EmailBuilder(process.env.APP_URL)
+            .withPara(d.email)
+            .withAssunto(evento.titulo)
+            .withSaudacao(d.nome)
+            .withParagrafo(evento.mensagem)
+            .withLink("Abrir:", evento.link)
+            .build(),
+        );
       } catch (error) {
         this.logger.error(`Falha ao enviar e-mail de ${evento.chave} para ${d.email}.`, error);
       }

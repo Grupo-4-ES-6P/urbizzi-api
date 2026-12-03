@@ -11,6 +11,7 @@ import {
   Req,
   UseGuards,
 } from "@nestjs/common";
+import { NotificacaoBuilder } from "@modules/notificacoes/application/notificacao.builder";
 import { NotificacaoService } from "@modules/notificacoes/application/notificacao.service";
 import { Permissoes } from "@shared/decorators/permissoes.decorator";
 import { PermissoesGuard } from "@shared/guards/permissoes.guard";
@@ -113,29 +114,25 @@ export class PropostaController {
 
     if (atual.status === "pendente" && novaVersao) {
       const valor = Number(atual.valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-      await this.notificacoes.notificar(
-        {
-          tipo: "proposta_pendente",
-          titulo: "Proposta aguardando análise",
-          mensagem: `A proposta ${nome}, de ${valor}, precisa de aprovação.`,
-          link,
-          chave: `proposta-pendente:${atual.idProposta}:${atual.versao}`,
-        },
-        { permissao: "APROVAR_PROPOSTA", exceto: autorDoAto },
-      );
+      const { evento, destino } = new NotificacaoBuilder("proposta_pendente", atual.idProposta, atual.versao)
+        .withTitulo("Proposta aguardando análise")
+        .withMensagem(`A proposta ${nome}, de ${valor}, precisa de aprovação.`)
+        .withLink(link)
+        .withPermissao("APROVAR_PROPOSTA")
+        .withExceto(autorDoAto)
+        .build();
+      await this.notificacoes.notificar(evento, destino);
     }
 
     if (STATUS_DE_DECISAO.includes(atual.status) && anterior?.status !== atual.status) {
-      await this.notificacoes.notificar(
-        {
-          tipo: `proposta_${atual.status}`,
-          titulo: atual.status === "aprovada" ? "Proposta aprovada" : "Proposta recusada",
-          mensagem: `Sua proposta ${nome} foi ${atual.status}.`,
-          link,
-          chave: `proposta-${atual.status}:${atual.idProposta}`,
-        },
-        { usuarios: [atual.idUsuario], exceto: autorDoAto },
-      );
+      const { evento, destino } = new NotificacaoBuilder(`proposta_${atual.status}`, atual.idProposta)
+        .withTitulo(atual.status === "aprovada" ? "Proposta aprovada" : "Proposta recusada")
+        .withMensagem(`Sua proposta ${nome} foi ${atual.status}.`)
+        .withLink(link)
+        .withUsuarios(atual.idUsuario)
+        .withExceto(autorDoAto)
+        .build();
+      await this.notificacoes.notificar(evento, destino);
     }
   }
 

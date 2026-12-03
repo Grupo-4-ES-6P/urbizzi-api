@@ -1,4 +1,5 @@
 import { loteSchema } from "@modules/lote/infra/schemas/lote.schema";
+import { NotificacaoBuilder } from "@modules/notificacoes/application/notificacao.builder";
 import { NotificacaoService } from "@modules/notificacoes/application/notificacao.service";
 import { loteamentoSchema } from "@modules/loteamento/infra/schemas/loteamento.schema";
 import { BadRequestException, Body, Controller, Get, Inject, Post, UseGuards } from "@nestjs/common";
@@ -109,16 +110,13 @@ export class PublicoController {
         situacao: { rotulo: "Disponível", variante: "normal" },
       },
     });
-    await this.notificacoes.notificar(
-      {
-        tipo: "interesse",
-        titulo: "Novo interesse pelo site",
-        mensagem: `${body.nome.trim()} quer saber mais sobre o imóvel ${lote.matricula ?? `#${body.idLote}`}.`,
-        link: `/imoveis/${body.idLote}/historico`,
-        chave: `interesse:${criado.id}`,
-      },
-      { permissao: "CRIAR_PROPOSTA" },
-    );
+    const { evento, destino } = new NotificacaoBuilder("interesse", criado.id)
+      .withTitulo("Novo interesse pelo site")
+      .withMensagem(`${body.nome.trim()} quer saber mais sobre o imóvel ${lote.matricula ?? `#${body.idLote}`}.`)
+      .withLink(`/imoveis/${body.idLote}/historico`)
+      .withPermissao("CRIAR_PROPOSTA")
+      .build();
+    await this.notificacoes.notificar(evento, destino);
     return { id: criado.id, codigo: criado.codigo };
   }
 }

@@ -1,18 +1,13 @@
 import { LoteamentoService } from "@modules/loteamento/application/services/loteamento.service";
-import {
-  CAMPOS_DETALHES,
-  LoteamentoEntity,
-} from "@modules/loteamento/domain/models/loteamento.entity";
+import { CAMPOS_DETALHES } from "@modules/loteamento/domain/models/loteamento.entity";
 import { LoteamentoController } from "@modules/loteamento/infra/controllers/loteamento.controller";
+import { umLoteamento } from "../builders/loteamento.builder";
 
-const loteamento = new LoteamentoEntity({
-  idLoteamento: 1,
-  nome: "Jardim",
-  descricao: "Residencial",
-  situacao: "ativo",
-  publicado: true,
-  idBairro: 2,
-});
+const loteamento = umLoteamento()
+  .withNome("Jardim")
+  .withDescricao("Residencial")
+  .withPublicado(true)
+  .build();
 
 describe("LoteamentoController", () => {
   it("delega o CRUD e retorna os campos do DER e de cadastro", async () => {
