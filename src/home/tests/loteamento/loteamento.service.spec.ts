@@ -1,9 +1,9 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { LoteamentoService } from "@modules/loteamento/application/services/loteamento.service";
-import { LoteamentoEntity } from "@modules/loteamento/domain/models/loteamento.entity";
 import type { LoteamentoRepository } from "@modules/loteamento/domain/repositories/loteamento.repository";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import type { Mocked } from "jest-mock";
+import { umLoteamento } from "../builders/loteamento.builder";
 
 const makeRepository = (): Mocked<LoteamentoRepository> => ({
   save: jest.fn(),
@@ -13,14 +13,7 @@ const makeRepository = (): Mocked<LoteamentoRepository> => ({
   remove: jest.fn(),
 });
 
-const loteamento = new LoteamentoEntity({
-  idLoteamento: 1,
-  nome: "Jardim Azul",
-  descricao: "Novo bairro",
-  situacao: "ativo",
-  publicado: false,
-  idBairro: 2,
-});
+const loteamento = umLoteamento().build();
 
 describe("LoteamentoService", () => {
   it("cria com textos normalizados e referência de bairro", async () => {

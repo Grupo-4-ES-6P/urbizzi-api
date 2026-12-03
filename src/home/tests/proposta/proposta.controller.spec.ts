@@ -1,24 +1,9 @@
 import type { NotificacaoService } from "@modules/notificacoes/application/notificacao.service";
 import { PropostaService } from "@modules/proposta/application/services/proposta.service";
-import { PropostaEntity } from "@modules/proposta/domain/models/proposta.entity";
 import { PropostaController } from "@modules/proposta/infra/controllers/proposta.controller";
+import { umaProposta } from "../builders/proposta.builder";
 
-const proposta = new PropostaEntity({
-  idProposta: 1,
-  valor: "100000",
-  condicoes: "À vista",
-  observacoes: null,
-  versao: 1,
-  status: "em análise",
-  justificativa: null,
-  prazoResposta: null,
-  dataCriacao: new Date("2026-09-30T12:00:00.000Z"),
-  dataVenda: null,
-  dataCancelamento: null,
-  idLote: 2,
-  idUsuario: 3,
-  idCliente: 4,
-});
+const proposta = umaProposta().withValor("100000").build();
 
 const notificacoes = () => ({ notificar: jest.fn() }) as unknown as jest.Mocked<NotificacaoService>;
 
@@ -76,8 +61,8 @@ describe("PropostaController", () => {
   });
 
   it("avisa quem aprova quando a proposta fica pendente e o autor quando é decidida", async () => {
-    const pendente = new PropostaEntity({ ...proposta, status: "pendente", codigo: "PRP-7", idProposta: 7 });
-    const aprovada = new PropostaEntity({ ...pendente, status: "aprovada", versao: 2 });
+    const pendente = umaProposta().withValor("100000").withIdProposta(7).withCodigo("PRP-7").withStatus("pendente").build();
+    const aprovada = umaProposta().withValor("100000").withIdProposta(7).withCodigo("PRP-7").withStatus("aprovada").withVersao(2).build();
     const service = {
       save: jest.fn().mockResolvedValue(pendente),
       findById: jest.fn().mockResolvedValue(pendente),

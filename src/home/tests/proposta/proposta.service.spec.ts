@@ -1,6 +1,5 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { PropostaService } from "@modules/proposta/application/services/proposta.service";
-import { PropostaEntity } from "@modules/proposta/domain/models/proposta.entity";
 import type { PropostaRepository } from "@modules/proposta/domain/repositories/proposta.repository";
 import {
   BadRequestException,
@@ -8,6 +7,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import type { Mocked } from "jest-mock";
+import { umaProposta } from "../builders/proposta.builder";
 
 const repository = (): Mocked<PropostaRepository> => ({
   save: jest.fn(),
@@ -17,22 +17,7 @@ const repository = (): Mocked<PropostaRepository> => ({
   remove: jest.fn(),
 });
 
-const proposta = new PropostaEntity({
-  idProposta: 1,
-  valor: "125000.50",
-  condicoes: "À vista",
-  observacoes: null,
-  versao: 1,
-  status: "em análise",
-  justificativa: null,
-  prazoResposta: null,
-  dataCriacao: new Date("2026-09-30T12:00:00.000Z"),
-  dataVenda: null,
-  dataCancelamento: null,
-  idLote: 2,
-  idUsuario: 3,
-  idCliente: 4,
-});
+const proposta = umaProposta().build();
 
 const input = {
   valor: "125000.50",
@@ -101,11 +86,10 @@ describe("PropostaService", () => {
   it("atualiza usando a versão esperada", async () => {
     const repo = repository();
     repo.findById.mockResolvedValue(proposta);
-    const atualizada = new PropostaEntity({
-      ...proposta,
-      versao: 2,
-      condicoes: "Parcelado",
-    });
+    const atualizada = umaProposta()
+      .withVersao(2)
+      .withCondicoes("Parcelado")
+      .build();
     repo.update.mockResolvedValue(atualizada);
     const service = new PropostaService(repo);
     await expect(

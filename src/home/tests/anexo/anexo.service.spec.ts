@@ -1,10 +1,10 @@
 import { tipoDoArquivo } from "@modules/anexo/application/services/anexo.service";
 import { describe, expect, it, jest } from "@jest/globals";
 import { AnexoService } from "@modules/anexo/application/services/anexo.service";
-import { AnexoEntity } from "@modules/anexo/domain/models/anexo.entity";
 import type { AnexoRepository } from "@modules/anexo/domain/repositories/anexo.repository";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import type { Mocked } from "jest-mock";
+import { umAnexo } from "../builders/anexo.builder";
 
 const repository = (): Mocked<AnexoRepository> => ({
   save: jest.fn(),
@@ -14,12 +14,7 @@ const repository = (): Mocked<AnexoRepository> => ({
   remove: jest.fn(),
 });
 
-const anexo = new AnexoEntity({
-  idAnexo: 1,
-  tipoArquivo: "application/pdf",
-  caminhoArquivo: "lotes/2/matricula.pdf",
-  dataUpload: new Date("2026-10-19T12:00:00.000Z"),
-});
+const anexo = umAnexo().build();
 
 describe("AnexoService", () => {
   it("cria normalizando tipo e caminho do arquivo", async () => {
@@ -97,7 +92,7 @@ describe("AnexoService", () => {
 
   it("atualiza apenas os campos informados", async () => {
     const repo = repository();
-    const atualizado = new AnexoEntity({ ...anexo, tipoArquivo: "image/png" });
+    const atualizado = umAnexo().withTipoArquivo("image/png").build();
     repo.update.mockResolvedValue(atualizado);
     const service = new AnexoService(repo);
     await expect(

@@ -1,5 +1,6 @@
 import { loteSchema } from "@modules/lote/infra/schemas/lote.schema";
 import { ConfigNotificacaoService } from "@modules/notificacoes/application/config-notificacao.service";
+import { NotificacaoBuilder } from "@modules/notificacoes/application/notificacao.builder";
 import { NotificacaoService } from "@modules/notificacoes/application/notificacao.service";
 import { Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy } from "@nestjs/common";
 import { DrizzleService } from "@shared/infra/database/drizzle/drizzle.service";
@@ -68,16 +69,13 @@ export class PropostaPrazoService implements OnApplicationBootstrap, OnModuleDes
         ),
       );
     for (const p of vencidas) {
-      await this.notificacoes.notificar(
-        {
-          tipo: "reserva_expirada",
-          titulo: "Reserva expirada",
-          mensagem: `A proposta ${p.codigo ?? `#${p.id}`} passou do prazo sem resposta; o lote voltou a ficar disponível.`,
-          link: `/propostas/${p.id}`,
-          chave: `reserva-expirada:${p.id}`,
-        },
-        { usuarios: [p.idUsuario] },
-      );
+      const { evento, destino } = new NotificacaoBuilder("reserva_expirada", p.id)
+        .withTitulo("Reserva expirada")
+        .withMensagem(`A proposta ${p.codigo ?? `#${p.id}`} passou do prazo sem resposta; o lote voltou a ficar disponível.`)
+        .withLink(`/propostas/${p.id}`)
+        .withUsuarios(p.idUsuario)
+        .build();
+      await this.notificacoes.notificar(evento, destino);
     }
     this.logger.log(`${vencidas.length} proposta(s) expirada(s); lote(s) liberado(s).`);
     return vencidas.length;
@@ -102,16 +100,14 @@ export class PropostaPrazoService implements OnApplicationBootstrap, OnModuleDes
         ),
       );
     for (const p of vencendo) {
-      await this.notificacoes.notificar(
-        {
-          tipo: "reserva_vencendo",
-          titulo: "Reserva perto de vencer",
-          mensagem: `A proposta ${p.codigo ?? `#${p.id}`} vence em ${dataCurta(p.prazo!)}; sem resposta, o lote volta a ficar disponível.`,
-          link: `/propostas/${p.id}`,
-          chave: `reserva-vencendo:${p.id}`,
-        },
-        { permissao: "APROVAR_PROPOSTA", usuarios: [p.idUsuario] },
-      );
+      const { evento, destino } = new NotificacaoBuilder("reserva_vencendo", p.id)
+        .withTitulo("Reserva perto de vencer")
+        .withMensagem(`A proposta ${p.codigo ?? `#${p.id}`} vence em ${dataCurta(p.prazo!)}; sem resposta, o lote volta a ficar disponível.`)
+        .withLink(`/propostas/${p.id}`)
+        .withPermissao("APROVAR_PROPOSTA")
+        .withUsuarios(p.idUsuario)
+        .build();
+      await this.notificacoes.notificar(evento, destino);
     }
   }
 }

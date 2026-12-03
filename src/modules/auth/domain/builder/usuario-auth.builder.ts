@@ -47,7 +47,8 @@ export class UsuarioAuthBuilder {
         return new UsuarioAuthEntity(this.props as UsuarioAuthEntityProps);
     }
 
-    static restore(props: UsuarioAuthEntityProps): UsuarioAuthEntity {
+    static restore(props?: UsuarioAuthEntityProps | null): UsuarioAuthEntity | null {
+        if (!props) return null;
         return new UsuarioAuthBuilder(props.id)
             .withName(props.name)
             .withEmail(props.email)

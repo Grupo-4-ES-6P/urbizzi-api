@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable, UnauthorizedException } from "
 import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import { PermissaoService } from "@modules/permissoes/application/services/permissao.service";
+import { EmailBuilder } from "@shared/infra/email/email.builder";
 import { EmailService } from "@shared/infra/email/email.service";
 import { compare, hash } from "bcryptjs";
 import type { UsuarioAuthEntity } from "../../domain/models/usuario-auth.entity";
@@ -110,13 +111,14 @@ export class AuthService {
       { sub: usuario.id.toString(), tipo: "redefinir-senha" },
       { secret: this.segredoDeRedefinicao(usuario), expiresIn: "1h" },
     );
-    const base = this.configService.get<string>("APP_URL") ?? "http://localhost:8080";
-    const link = `${base.replace(/\/$/, "")}/redefinir-senha?token=${encodeURIComponent(token)}`;
-    await this.emailService.enviar({
-      para: usuario.email,
-      assunto: "Redefinição de senha — Urbizzi",
-      texto: `Olá, ${usuario.name}.\n\nPara criar uma nova senha, acesse:\n${link}\n\nO link vale por 1 hora e só pode ser usado uma vez. Se você não pediu, ignore este e-mail.`,
-    });
+    const mensagem = new EmailBuilder(this.configService.get<string>("APP_URL"))
+      .withPara(usuario.email)
+      .withAssunto("Redefinição de senha")
+      .withSaudacao(usuario.name)
+      .withLinkAbaixo("Para criar uma nova senha, acesse:", `/redefinir-senha?token=${encodeURIComponent(token)}`)
+      .withParagrafo("O link vale por 1 hora e só pode ser usado uma vez. Se você não pediu, ignore este e-mail.")
+      .build();
+    await this.emailService.enviar(mensagem);
   }
 
   async redefinirSenha(dto: RedefinirSenhaDto): Promise<void> {

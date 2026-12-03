@@ -5,9 +5,9 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
+import { ClienteBuilder } from "../../domain/builder/cliente.builder";
 import {
   ClienteEntity,
-  type ClienteEntityProps,
   type ContatoComercial,
   StatusCliente,
   TipoDocumentoCliente,
@@ -20,6 +20,7 @@ import {
   type BuscarClientesFiltros,
   CLIENTE_REPOSITORY,
   type ClienteRepository,
+  type NovoClienteInput,
 } from "../../domain/repositories/cliente.repository";
 import type { CreateClienteDto } from "../dto/create-cliente.dto";
 import type { FindClientesQueryDto } from "../dto/find-clientes-query.dto";
@@ -57,21 +58,17 @@ export class ClienteService {
       throw new ConflictException("Já existe cliente com este CPF ou CNPJ.");
     }
 
-    const input = {
-      tipoDocumento: dto.tipoDocumento,
-      documentoIdentificacao: documento,
-      nome: this.optionalTrim(dto.nome),
-      razaoSocial: this.optionalTrim(dto.razaoSocial),
-      nomeFantasia: this.optionalTrim(dto.nomeFantasia),
-      telefone: this.optionalTelefone(dto.telefone),
-      email: this.normalizeEmail(dto.email),
-      origem: this.optionalTrim(dto.origem),
-      ...this.complemento(dto),
-      status: StatusCliente.ATIVO,
-    };
-    this.validateMeioDeContato(input);
+    const novo = this.complemento(
+      new ClienteBuilder(dto.tipoDocumento, documento)
+        .withNome(this.optionalTrim(dto.nome))
+        .withRazaoSocial(this.optionalTrim(dto.razaoSocial)),
+      dto,
+    )
+      .withStatus(StatusCliente.ATIVO)
+      .build();
+    this.validateMeioDeContato(novo);
 
-    const cliente = await this.clienteRepository.save(input);
+    const cliente = await this.clienteRepository.save(this.toInput(novo));
     if (dto.contatos?.length && cliente.id) {
       await this.clienteRepository.replaceContatos(
         cliente.id,
@@ -136,20 +133,28 @@ export class ClienteService {
     const current = await this.clienteRepository.findById(parsedId);
     if (!current) throw new NotFoundException("Cliente não encontrado.");
 
-    const tipoDocumento = dto.tipoDocumento ?? current.tipoDocumento;
-    const documento = dto.documentoIdentificacao
-      ? this.normalizeDigits(dto.documentoIdentificacao)
-      : current.documentoIdentificacao;
-    const nome =
-      dto.nome !== undefined ? this.optionalTrim(dto.nome) : current.nome;
-    const razaoSocial =
-      dto.razaoSocial !== undefined
-        ? this.optionalTrim(dto.razaoSocial)
-        : current.razaoSocial;
+    const builder = ClienteBuilder.from(current)
+      .withTipoDocumento(dto.tipoDocumento)
+      .withDocumentoIdentificacao(
+        dto.documentoIdentificacao
+          ? this.normalizeDigits(dto.documentoIdentificacao)
+          : undefined,
+      )
+      .withNome(this.optionalTrim(dto.nome))
+      .withRazaoSocial(this.optionalTrim(dto.razaoSocial));
+    const identificacao = builder.build();
 
-    this.validateDocumento(tipoDocumento, documento);
-    this.validateIdentity(tipoDocumento, nome, razaoSocial);
+    this.validateDocumento(
+      identificacao.tipoDocumento,
+      identificacao.documentoIdentificacao,
+    );
+    this.validateIdentity(
+      identificacao.tipoDocumento,
+      identificacao.nome,
+      identificacao.razaoSocial,
+    );
 
+    const documento = identificacao.documentoIdentificacao;
     if (documento !== current.documentoIdentificacao) {
       const duplicate = await this.clienteRepository.findByDocumento(documento);
       if (duplicate && duplicate.id !== parsedId) {
@@ -157,32 +162,13 @@ export class ClienteService {
       }
     }
 
-    const input = {
-      tipoDocumento,
-      documentoIdentificacao: documento,
-      nome,
-      razaoSocial,
-      nomeFantasia:
-        dto.nomeFantasia !== undefined
-          ? this.optionalTrim(dto.nomeFantasia)
-          : current.nomeFantasia,
-      telefone:
-        dto.telefone !== undefined
-          ? this.optionalTelefone(dto.telefone)
-          : current.telefone,
-      email:
-        dto.email !== undefined
-          ? this.normalizeEmail(dto.email)
-          : current.email,
-      origem:
-        dto.origem !== undefined
-          ? this.optionalTrim(dto.origem)
-          : current.origem,
-      ...this.complemento(dto, current),
-    };
-    this.validateMeioDeContato(input);
+    const cliente = this.complemento(builder, dto).build();
+    this.validateMeioDeContato(cliente);
 
-    const updated = await this.clienteRepository.update(parsedId, input);
+    const updated = await this.clienteRepository.update(
+      parsedId,
+      this.toInput(cliente),
+    );
     if (!updated) throw new NotFoundException("Cliente não encontrado.");
 
     if (dto.contatos !== undefined) {
@@ -195,42 +181,56 @@ export class ClienteService {
   }
 
   private complemento(
-    dto: ClienteComplementoDto,
-    atual?: ClienteEntity,
-  ): Partial<ClienteEntityProps> {
-    const manter = <T>(valor: T | undefined, anterior: T | null | undefined) =>
-      valor === undefined ? (anterior ?? null) : (valor ?? null);
-    const texto = (valor: string | null | undefined) =>
-      valor === undefined ? undefined : valor?.trim() || null;
+    builder: ClienteBuilder,
+    dto: ClienteComplementoDto &
+      Pick<
+        UpdateClienteDto,
+        "nomeFantasia" | "telefone" | "email" | "origem"
+      >,
+  ): ClienteBuilder {
     const e = dto.endereco;
 
-    return {
-      celular:
-        dto.celular !== undefined
-          ? this.optionalTelefone(dto.celular)
-          : (atual?.celular ?? null),
-      rg: manter(texto(dto.rg), atual?.rg),
-      dataNascimento: manter(dto.dataNascimento, atual?.dataNascimento),
-      estadoCivil: manter(texto(dto.estadoCivil), atual?.estadoCivil),
-      profissao: manter(texto(dto.profissao), atual?.profissao),
-      responsavel: manter(texto(dto.responsavel), atual?.responsavel),
-      imovelInteresseId: manter(
-        texto(dto.imovelInteresseId),
-        atual?.imovelInteresseId,
-      ),
-      ...(e
-        ? {
-            enderecoCep: e.cep ? this.normalizeDigits(e.cep) || null : null,
-            enderecoLogradouro: e.logradouro?.trim() || null,
-            enderecoNumero: e.numero?.trim() || null,
-            enderecoComplemento: e.complemento?.trim() || null,
-            enderecoBairro: e.bairro?.trim() || null,
-            enderecoCidade: e.cidade?.trim() || null,
-            enderecoUf: e.uf?.trim().toUpperCase() || null,
-            enderecoPais: e.pais?.trim() || null,
-          }
-        : {}),
-    };
+    return builder
+      .withNomeFantasia(this.optionalTrim(dto.nomeFantasia))
+      .withTelefone(this.patchTelefone(dto.telefone))
+      .withEmail(this.normalizeEmail(dto.email))
+      .withOrigem(this.optionalTrim(dto.origem))
+      .withCelular(this.patchTelefone(dto.celular))
+      .withRg(this.optionalTrim(dto.rg))
+      .withDataNascimento(dto.dataNascimento)
+      .withEstadoCivil(this.optionalTrim(dto.estadoCivil))
+      .withProfissao(this.optionalTrim(dto.profissao))
+      .withResponsavel(this.optionalTrim(dto.responsavel))
+      .withImovelInteresseId(this.optionalTrim(dto.imovelInteresseId))
+      .withEndereco(
+        e
+          ? {
+              cep: e.cep ? this.normalizeDigits(e.cep) || null : null,
+              logradouro: e.logradouro?.trim() || null,
+              numero: e.numero?.trim() || null,
+              complemento: e.complemento?.trim() || null,
+              bairro: e.bairro?.trim() || null,
+              cidade: e.cidade?.trim() || null,
+              uf: e.uf?.trim().toUpperCase() || null,
+              pais: e.pais?.trim() || null,
+            }
+          : undefined,
+      );
+  }
+
+  private toInput(cliente: ClienteEntity): NovoClienteInput {
+    const {
+      id: _id,
+      dataCadastro: _dataCadastro,
+      dataAtualizacao: _dataAtualizacao,
+      contatos: _contatos,
+      ...input
+    } = cliente;
+    return input;
+  }
+
+  private patchTelefone(value?: string | null): string | null | undefined {
+    return value === undefined ? undefined : this.optionalTelefone(value);
   }
 
   private contatos(contatos: ContatoComercialDto[]): ContatoComercial[] {
@@ -246,10 +246,9 @@ export class ClienteService {
 
   private async comContatos(cliente: ClienteEntity): Promise<ClienteEntity> {
     if (!cliente.id) return cliente;
-    return new ClienteEntity({
-      ...cliente,
-      contatos: await this.clienteRepository.findContatos(cliente.id),
-    });
+    return ClienteBuilder.from(cliente)
+      .withContatos(await this.clienteRepository.findContatos(cliente.id))
+      .build();
   }
 
   private validateMeioDeContato(input: {
