@@ -149,3 +149,6 @@ vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 
 .history/
+
+# macOS
+.DS_Store
