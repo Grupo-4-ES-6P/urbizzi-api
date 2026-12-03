@@ -1,4 +1,5 @@
 import { AuthService } from "@modules/auth/application/services/auth.service";
+
 import type { AuthUsuarioRepository } from "@modules/auth/domain/repositories/auth-usuario.repository";
 import type { PermissaoService } from "@modules/permissoes/application/services/permissao.service";
 import { Perfil } from "@modules/permissoes/domain/permissoes.catalogo";
